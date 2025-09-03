@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Interaktive Wohnungsübung – Drag & Drop</title>
+  <style>
+    :root { --gap: 14px; --radius: 12px; --shadow: 0 2px 10px rgba(0,0,0,.08); }
+    * { box-sizing: border-box; } html, body { height: 100%; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; background: #fafafa; color: #0f172a; }
+
+    .wrap { display: grid; grid-template-columns: 300px 1fr; gap: var(--gap); min-height: 100vh; padding: var(--gap); }
+    .panel { background: white; border: 1px solid #e5e7eb; border-radius: var(--radius); box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; }
+    .panel h2 { margin: 0; padding: 12px 14px; font-size: 22px; border-bottom: 1px solid #eef2f7; background: #f8fafc; }
+
+    .labels { padding: 12px 14px; overflow: auto; flex: 1; display: grid; gap: 10px; align-content: start; }
+    .label { user-select: none; background: #f2f4f7; border: 1px solid #d0d7de; border-radius: 12px; padding: 10px 12px; line-height: 1.2; cursor: grab; position: relative; }
+    .label:active { cursor: grabbing; }
+
+    .stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--gap); overflow: auto; background: linear-gradient(transparent 0 24px, rgba(0,0,0,.03) 24px 25px, transparent 25px) 0 0/100% 25px; }
+    .image-wrap { position: relative; width: min(1100px, 95%); border: 1px solid #e5e7eb; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); }
+    .image-wrap img { display: block; width: 100%; height: auto; border-radius: var(--radius); }
+    .overlay { position: absolute; inset: 0; pointer-events: none; }
+    .overlay .label { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; }
+
+    @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } .panel:nth-child(1) { order: 2; } .panel:nth-child(2) { order: 1; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="panel" id="leftPanel">
+      <h2>Zimmernamen</h2>
+      <div id="labels" class="labels"></div>
+    </section>
+
+    <section class="panel" id="rightPanel">
+      <h2>Wohnungsbild</h2>
+      <div class="stage" id="stage">
+        <div class="image-wrap" id="imageWrap">
+          <img id="floorImg" src="wohnung.jpg" alt="Grundriss / Foto der Wohnung" />
+          <div class="overlay" id="overlay" aria-label="Ablagefläche"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ====== STANDARDZIMMER ======
+    const ROOM_NAMES = [
+      "der Balkon",
+      "das Wohnzimmer",
+      "die Küche",
+      "der Flur",
+      "das Arbeitszimmer",
+      "die Toilette",
+      "das Bad",
+      "das Kinderzimmer",
+      "das Schlafzimmer",
+      "Laras Zimmer"
+    ];
+
+    const els = {
+      labels: document.getElementById('labels'),
+      overlay: document.getElementById('overlay'),
+      imageWrap: document.getElementById('imageWrap'),
+      img: document.getElementById('floorImg')
+    };
+
+    // ====== LABELS ERZEUGEN ======
+    ROOM_NAMES.forEach((name, i) => {
+      const el = document.createElement('div');
+      el.className = 'label';
+      el.draggable = true;
+      el.id = 'label-' + i;
+      el.dataset.room = name;
+      el.textContent = name;
+      el.addEventListener('dragstart', onDragStart);
+      els.labels.appendChild(el);
+    });
+
+    // ====== DRAG & DROP ======
+    function onDragStart(ev){
+      const id = ev.currentTarget.id;
+      ev.dataTransfer.setData('text/plain', id);
+      ev.dataTransfer.effectAllowed = 'move';
+    }
+
+    els.overlay.addEventListener('dragover', ev => ev.preventDefault());
+    els.overlay.addEventListener('drop', (ev) => {
+      ev.preventDefault();
+      const id = ev.dataTransfer.getData('text/plain');
+      const label = document.getElementById(id);
+      if (!label) return;
+      placeLabelAtEvent(label, ev);
+    });
+
+    els.labels.addEventListener('dragover', ev => ev.preventDefault());
+    els.labels.addEventListener('drop', (ev) => {
+      ev.preventDefault();
+      const id = ev.dataTransfer.getData('text/plain');
+      const label = document.getElementById(id);
+      if (!label) return;
+      resetLabel(label);
+    });
+
+    function placeLabelAtEvent(label, ev){
+      const rect = els.overlay.getBoundingClientRect();
+      const x = (ev.clientX - rect.left) / rect.width;  // 0..1
+      const y = (ev.clientY - rect.top) / rect.height; // 0..1
+      placeLabelAtPercent(label, x, y);
+    }
+    function placeLabelAtPercent(label, x, y){
+      if (label.parentElement !== els.overlay){ els.overlay.appendChild(label); }
+      label.style.left = (x * 100) + '%';
+      label.style.top  = (y * 100) + '%';
+    }
+    function resetLabel(label){
+      label.removeAttribute('style');
+      els.labels.appendChild(label);
+    }
+  </script>
+</body>
+</html>
